@@ -86,3 +86,7 @@ visual-qa/
 - **Zero Workspace Pollution**: External PRs and comparisons run in `/tmp/vqa-worktrees/`; all run artifacts live under `/tmp/vqa-runs/`.
 - **No Credential Guessing or Bypass**: Never attempts to bypass logins, 2FA, or CAPTCHAs; hands control to the user via `task.handOff()`.
 - **Non-Destructive**: Never closes tabs marked `(user)` in `ego-browser`.
+
+## License
+
+[MIT](./LICENSE)
