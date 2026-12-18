@@ -1,1 +1,88 @@
 # visual-qa
+
+An agent skill for interactive visual and functional QA on any web frontend using [`ego-browser`](https://lite.ego.app/) (Ego lite).
+
+It bridges the gap between static diff reviews and heavy E2E test suites by combining **black-box visual verification**, **white-box Console/Network telemetry**, **Fuzzing Lite regression sweeps**, and **Warm Handoff** directly inside your signed-in browser.
+
+## Highlights
+
+- **Three Verification Modes**
+  - **Mode A — Local / URL Self-Check**: Fast verification against a running dev server or any live URL.
+  - **Mode B — GitHub PR Verification**: Fetches PR diffs via `gh`, runs a **Pre-flight Safety Gate** on high-risk config/dependency files, and boots the PR in an isolated `git worktree` without touching your working tree.
+  - **Mode C — Before / After Comparison**: Replays identical steps across dual tabs (`base` vs. `head`) and stitches side-by-side comparison PNGs.
+- **Inspect Pixels, Not Just DOM**: Every keyframe screenshot is visually reviewed alongside step-aligned `Console` / `Exception` / `4xx–5xx Network` telemetry (`telemetry.jsonl`).
+- **Fuzzing Lite**: Quick regression checks for Dark/Light contrast, i18n overflow & exposed raw keys, and narrow viewports (`1024px` / `390px`) — always restoring original theme, locale, and viewport afterward.
+- **On-Demand Video & GIF**: Optional native `page.screenshot()` burst capture or keyframe timelines compiled into MP4/GIF via `ffmpeg` (zero custom runtime builds required).
+- **Warm Handoff**: Reuses existing authenticated sessions, pauses for human takeover on login/2FA/CAPTCHA, and leaves the final verification tab open for zero-friction manual inspection.
+- **Progressive Disclosure**: Slim core [`SKILL.md`](./SKILL.md) with on-demand [`references/`](./references) and deterministic [`scripts/`](./scripts).
+
+## Prerequisites
+
+| Dependency | Requirement | Used For |
+| --- | --- | --- |
+| **[Ego lite](https://lite.ego.app/) (`ego-browser` CLI)** | Required | Browser automation, CDP telemetry, screenshots, and Warm Handoff |
+| **`git`** | Conditional | Local diff inspection (Mode A) and isolated `git worktree` checkouts (Mode B/C) |
+| **[GitHub CLI (`gh`)](https://cli.github.com/)** | Mode B only | Fetching PR metadata, diffs, and Pre-flight safety scans (`gh auth status`) |
+| **Node.js & package manager** (`pnpm` / `npm` / `yarn` / `bun`) | Conditional | Auto-starting frontend dev/proxy servers when no live URL is running |
+| **`ffmpeg` / `ffprobe`** | Optional | Composing MP4/GIF walkthroughs and stitching Mode C side-by-side images (gracefully degrades to individual screenshots if absent) |
+
+Quick check on macOS:
+
+```bash
+command -v ego-browser git gh ffmpeg ffprobe
+```
+
+## Installation
+
+### Via Skills CLI
+
+```bash
+npx skills add WTW0313/visual-qa
+```
+
+### Manual Installation
+
+Clone this repository into your workspace or global skills directory:
+
+```bash
+# Workspace-scoped
+git clone https://github.com/WTW0313/visual-qa.git .agents/skills/visual-qa
+
+# Or global (Antigravity / Gemini)
+git clone https://github.com/WTW0313/visual-qa.git ~/.gemini/config/skills/visual-qa
+```
+
+## Example Prompts
+
+- **Local self-check (Mode A)**
+  > Run `visual-qa` on `http://localhost:3000/settings` to verify my current uncommitted UI changes and run Fuzzing Lite (Dark Mode + 1024px viewport).
+- **GitHub PR review (Mode B)**
+  > Use `visual-qa` to visually verify PR #1234 in an isolated worktree and keep the final page open for Warm Handoff.
+- **Before / After comparison (Mode C)**
+  > Run a `visual-qa` before/after comparison between `main` and my current branch on the pricing modal and stitch side-by-side screenshots.
+- **With walkthrough recording**
+  > Run `visual-qa` on the workflow canvas using my existing Ego space and export a walkthrough GIF.
+
+## Repository Structure
+
+```text
+visual-qa/
+├── SKILL.md                             # Core workflow, routing, safety gate & handoff rules
+├── references/
+│   ├── env-and-worktree.md              # Generic frontend/monorepo startup & git worktree isolation
+│   ├── telemetry.md                     # Dual-layer CDP + in-page Console/Network telemetry template
+│   ├── recording.md                     # Native screenshot burst/keyframe capture & video composition
+│   ├── fuzzing-lite.md                  # Dark/Light, i18n/overflow DOM audit & narrow viewport checks
+│   ├── before-after-compare.md          # Mode C dual-tab replay & side-by-side review
+│   └── report-template.md               # Structured QA report Markdown template
+└── scripts/
+    ├── compose-video.sh                 # Compose MP4 (H.264) and optional GIF from frames.txt
+    └── stitch-compare.sh                # Stitch base/head screenshots side-by-side (auto height padding)
+```
+
+## Safety & Boundaries
+
+- **Pre-flight Safety Gate**: Automatically pauses before installing dependencies or booting dev servers on external PRs that modify lockfiles, build configs, CI workflows, or scripts.
+- **Zero Workspace Pollution**: External PRs and comparisons run in `/tmp/vqa-worktrees/`; all run artifacts live under `/tmp/vqa-runs/`.
+- **No Credential Guessing or Bypass**: Never attempts to bypass logins, 2FA, or CAPTCHAs; hands control to the user via `task.handOff()`.
+- **Non-Destructive**: Never closes tabs marked `(user)` in `ego-browser`.
