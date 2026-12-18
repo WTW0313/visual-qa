@@ -1,10 +1,10 @@
 # White-Box Runtime Telemetry Guide (Phase 3.2)
 
-In every interactive `ego-browser nodejs` round, **enable dual-layer telemetry before executing actions** (CDP events + in-page fallback hooks), and drain events into `/tmp/vqa-runs/<run-id>/telemetry.jsonl` after each key step.
+In every interactive `ego-browser nodejs` round, **enable dual-layer telemetry before executing actions** (Chrome DevTools Protocol events + in-page fallback hooks), and drain events into `/tmp/vqa-runs/<run-id>/telemetry.jsonl` after each key step.
 
 ## Key Constraints
 
-- **Required CDP enable order**: Call `await page.cdp("egoAutomated.disable")` **before** `Runtime.enable`, otherwise `Runtime.consoleAPICalled` events are suppressed.
+- **Required Chrome DevTools Protocol enable order**: Call `await page.cdp("egoAutomated.disable")` **before** `Runtime.enable`, otherwise `Runtime.consoleAPICalled` events are suppressed.
 - **Literal absolute paths**: `ego-browser nodejs` does not run in the shell's working directory or inherit environment variables; write literal absolute paths for `RUN_DIR` and `TELEMETRY_PATH`.
 - **Dynamic imports**: Load Node built-ins via `await import("node:fs/promises")`.
 
@@ -19,7 +19,7 @@ const RUN_DIR = "/tmp/vqa-runs/<run-id>";
 const TELEMETRY_PATH = `${RUN_DIR}/telemetry.jsonl`;
 
 async function enableTelemetry(page) {
-  // 1) Enable CDP domains: egoAutomated.disable MUST precede Runtime.enable for console events
+  // 1) Enable Chrome DevTools Protocol domains: egoAutomated.disable MUST precede Runtime.enable for console events
   await page.cdp("egoAutomated.disable");
   await page.cdp("Runtime.enable");
   await page.cdp("Network.enable");

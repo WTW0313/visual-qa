@@ -20,7 +20,7 @@ It bridges the gap between static diff reviews and heavy E2E test suites by comb
 
 | Dependency | Requirement | Used For |
 | --- | --- | --- |
-| **[Ego lite](https://lite.ego.app/) (`ego-browser` CLI)** | Required | Browser automation, CDP telemetry, screenshots, and Warm Handoff |
+| **[Ego lite](https://lite.ego.app/) (`ego-browser` CLI)** | Required | Browser automation, Chrome DevTools Protocol Console/Network telemetry, screenshots, and Warm Handoff |
 | **`git`** | Conditional | Local diff inspection (Mode A) and isolated `git worktree` checkouts (Mode B/C) |
 | **[GitHub CLI (`gh`)](https://cli.github.com/)** | Mode B only | Fetching PR metadata, diffs, and Pre-flight safety scans (`gh auth status`) |
 | **Node.js & package manager** (`pnpm` / `npm` / `yarn` / `bun`) | Conditional | Auto-starting frontend dev/proxy servers when no live URL is running |
@@ -70,7 +70,7 @@ visual-qa/
 ├── SKILL.md                             # Core workflow, routing, safety gate & handoff rules
 ├── references/
 │   ├── env-and-worktree.md              # Generic frontend/monorepo startup & git worktree isolation
-│   ├── telemetry.md                     # Dual-layer CDP + in-page Console/Network telemetry template
+│   ├── telemetry.md                     # Dual-layer Chrome DevTools Protocol + in-page Console/Network telemetry
 │   ├── recording.md                     # Native screenshot burst/keyframe capture & video composition
 │   ├── fuzzing-lite.md                  # Dark/Light, i18n/overflow DOM audit & narrow viewport checks
 │   ├── before-after-compare.md          # Mode C dual-tab replay & side-by-side review

@@ -21,7 +21,7 @@ Check dependencies for the active mode before starting. **Stop and inform the us
 
 | Dependency | Requirement | Scope | Purpose & Quick Check | Missing Behavior |
 | --- | --- | --- | --- | --- |
-| **`ego-browser` (ego-lite)** | **Required** | All modes | Browser automation, CDP telemetry, screenshots, embedded `nodejs` runtime, and Warm Handoff. Check: `command -v ego-browser` (run `ego-browser skill` if unsure of APIs) | **Block**: ask the user to install and launch ego-lite |
+| **`ego-browser` (ego-lite)** | **Required** | All modes | Browser automation, Chrome DevTools Protocol telemetry, screenshots, embedded `nodejs` runtime, and Warm Handoff. Check: `command -v ego-browser` (run `ego-browser skill` if unsure of APIs) | **Block**: ask the user to install and launch ego-lite |
 | **`git`** | **Conditional** | Mode A (diff), Mode B / C | Inspect local diffs and manage isolated `git worktree` checkouts. Check: `git --version` | Skip when verifying a live URL directly; otherwise **Block** |
 | **`gh` (GitHub CLI)** | **Mode-required** | Mode B (GitHub PR) | Fetch PR metadata, diffs, and run Pre-flight safety checks. Check: `gh auth status` | **Block Mode B**: ask the user to install/login to `gh`, or fall back to Mode A with a local branch/URL |
 | **Node.js & package manager** (`pnpm` / `npm` / `yarn` / `bun`) | **Conditional** | Auto-starting dev servers / `worktree` | Install dependencies and start frontend dev/proxy servers (matched by lockfile) | Not needed if a live URL is already running; otherwise **Block** |
@@ -110,7 +110,7 @@ From the diff, PR description, and linked issues/specs (e.g., `openspec/`, PRDs,
 
 ### 3.2 White-Box Runtime Telemetry (Mandatory)
 
-In every interactive `ego-browser nodejs` round, enable dual-layer monitoring (CDP events + in-page fallback hook) before acting, and flush events to `telemetry.jsonl` after each step. See [references/telemetry.md](./references/telemetry.md) for the exact template and required CDP enable order (`egoAutomated.disable` before `Runtime.enable`).
+In every interactive `ego-browser nodejs` round, enable dual-layer monitoring (Chrome DevTools Protocol events + in-page fallback hook) before acting, and flush events to `telemetry.jsonl` after each step. See [references/telemetry.md](./references/telemetry.md) for the exact template and required Chrome DevTools Protocol enable order (`egoAutomated.disable` before `Runtime.enable`).
 
 ### 3.3 Interaction Execution & Keyframe Screenshots (Default Evidence)
 

@@ -9,7 +9,7 @@ After verifying the main flow, run these 3 fast regression sweeps whenever chang
 ## 1. Dark / Light Mode Contrast & Theme Check
 
 1. Prefer toggling the application's built-in theme switch (e.g., user menu / settings).
-2. If the app follows system preference, emulate media features via CDP:
+2. If the app follows system preference, emulate media features via Chrome DevTools Protocol:
    ```js
    await page.cdp("Emulation.setEmulatedMedia", {
      features: [{ name: "prefers-color-scheme", value: "dark" }],
@@ -77,7 +77,7 @@ After verifying the main flow, run these 3 fast regression sweeps whenever chang
 
 ## 3. Narrow / Responsive Viewport Check
 
-1. Emulate narrow desktop width (`1024×768`; add `390×844` for mobile-facing views) via CDP:
+1. Emulate narrow desktop width (`1024×768`; add `390×844` for mobile-facing views) via Chrome DevTools Protocol:
    ```js
    await page.cdp("Emulation.setDeviceMetricsOverride", {
      width: 1024, height: 768, deviceScaleFactor: 2, mobile: false,
