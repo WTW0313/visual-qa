@@ -110,7 +110,7 @@ From the diff, PR description, and linked issues/specs (e.g., `openspec/`, PRDs,
 
 ### 3.2 White-Box Runtime Telemetry (Mandatory)
 
-In every interactive `ego-browser nodejs` round, enable dual-layer monitoring (Chrome DevTools Protocol events + in-page fallback hook) before acting, and flush events to `telemetry.jsonl` after each step. See [references/telemetry.md](./references/telemetry.md) for the exact template and required Chrome DevTools Protocol enable order (`egoAutomated.disable` before `Runtime.enable`).
+In every interactive `ego-browser nodejs` round, enable dual-layer monitoring via [scripts/telemetry.mjs](./scripts/telemetry.mjs) (Chrome DevTools Protocol events + in-page fallback hook) before acting, and flush events to `telemetry.jsonl` after each step. See [references/telemetry.md](./references/telemetry.md) for usage and constraints.
 
 ### 3.3 Interaction Execution & Keyframe Screenshots (Default Evidence)
 
@@ -123,13 +123,13 @@ Explore first, then batch deterministic actions to minimize round-trips:
 
 ### 3.4 On-Demand Video Recording (Only When Requested)
 
-Only when the user explicitly requests a **screen recording / video / GIF / async Design QA walkthrough**, read [references/recording.md](./references/recording.md) (uses native `page.screenshot()` burst capture or keyframe timelines stitched into MP4/GIF via [scripts/compose-video.sh](./scripts/compose-video.sh)).
+Only when the user explicitly requests a **screen recording / video / GIF / async Design QA walkthrough**, read [references/recording.md](./references/recording.md) (uses [scripts/recorder.mjs](./scripts/recorder.mjs) for Chrome DevTools Protocol `Page.startScreencast` with unified telemetry event routing or `page.screenshot()` burst fallback, stitched into MP4/GIF via [scripts/compose-video.sh](./scripts/compose-video.sh)).
 
 ---
 
 ## Phase 4: Fuzzing Lite Smoke Checks (On-Demand)
 
-After the happy path passes, if changes affect UI styles, components, layout, or copy, read [references/fuzzing-lite.md](./references/fuzzing-lite.md) to run 3 quick regression sweeps: Dark/Light theme contrast, i18n overflow & missing-key DOM audit, and narrow viewport (`1024px` / `390px`) layout check.
+After the happy path passes, if changes affect UI styles, components, layout, or copy, read [references/fuzzing-lite.md](./references/fuzzing-lite.md) and use [scripts/fuzz-audit.mjs](./scripts/fuzz-audit.mjs) to run 3 quick regression sweeps: Dark/Light theme contrast, i18n overflow & missing-key DOM audit, and narrow viewport (`1024px` / `390px`) layout check.
 
 > **Hard rule**: **Always restore** the user's original theme, locale, and viewport (`Emulation.clearDeviceMetricsOverride`, etc.) before Warm Handoff.
 

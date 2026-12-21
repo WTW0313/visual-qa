@@ -12,7 +12,7 @@ It bridges the gap between static diff reviews and heavy E2E test suites by comb
   - **Mode C — Before / After Comparison**: Replays identical steps across dual tabs (`base` vs. `head`) and stitches side-by-side comparison PNGs.
 - **Inspect Pixels, Not Just DOM**: Every keyframe screenshot is visually reviewed alongside step-aligned `Console` / `Exception` / `4xx–5xx Network` telemetry (`telemetry.jsonl`).
 - **Fuzzing Lite**: Quick regression checks for Dark/Light contrast, i18n overflow & exposed raw keys, and narrow viewports (`1024px` / `390px`) — always restoring original theme, locale, and viewport afterward.
-- **On-Demand Video & GIF**: Optional native `page.screenshot()` burst capture or keyframe timelines compiled into MP4/GIF via `ffmpeg` (zero custom runtime builds required).
+- **On-Demand Video & GIF**: Optional Chrome DevTools Protocol `Page.startScreencast` capture (with `page.screenshot()` burst / keyframe fallbacks) compiled into H.264 MP4 and GIF via `ffmpeg`.
 - **Warm Handoff**: Reuses existing authenticated sessions, pauses for human takeover on login/2FA/CAPTCHA, and leaves the final verification tab open for zero-friction manual inspection.
 - **Progressive Disclosure**: Slim core [`SKILL.md`](./SKILL.md) with on-demand [`references/`](./references) and deterministic [`scripts/`](./scripts).
 
@@ -71,11 +71,15 @@ visual-qa/
 ├── references/
 │   ├── env-and-worktree.md              # Generic frontend/monorepo startup & git worktree isolation
 │   ├── telemetry.md                     # Dual-layer Chrome DevTools Protocol + in-page Console/Network telemetry
-│   ├── recording.md                     # Native screenshot burst/keyframe capture & video composition
+│   ├── recording.md                     # Chrome DevTools Protocol startScreencast / screenshot capture & video composition
 │   ├── fuzzing-lite.md                  # Dark/Light, i18n/overflow DOM audit & narrow viewport checks
 │   ├── before-after-compare.md          # Mode C dual-tab replay & side-by-side review
 │   └── report-template.md               # Structured QA report Markdown template
 └── scripts/
+    ├── telemetry.mjs                    # Dual-layer Console/Network/Exception telemetry helper
+    ├── recorder.mjs                     # Page.startScreencast (with unified telemetry hub) & screenshot burst helpers
+    ├── human-pace.mjs                   # Smooth cursor glide, hover dwell & incremental wheel helpers for recordings
+    ├── fuzz-audit.mjs                   # i18n/overflow DOM audit & auto-restoring theme/viewport helpers
     ├── compose-video.sh                 # Compose MP4 (H.264) and optional GIF from frames.txt
     └── stitch-compare.sh                # Stitch base/head screenshots side-by-side (auto height padding)
 ```

@@ -2,7 +2,7 @@
 
 Run only when the user explicitly asks for a **screen recording, video, GIF, or async Design QA walkthrough**.
 
-> **Why `page.screenshot()` + `ffmpeg`**: Native `ego-browser` v2.3.1 does not expose a built-in `screencast` API, and `page.cdp()` rejects `sessionId` parameters (blocking `Page.screencastFrameAck`). Capturing frames with native `page.screenshot()` and composing them with `ffmpeg` is reliable and requires zero custom runtime builds.
+> **How recording works in `ego-browser`**: Prefer Chrome DevTools Protocol `Page.startScreencast` via [scripts/recorder.mjs](../scripts/recorder.mjs) (compositor-driven JPEG frames with `metadata.timestamp` timing — `ego-browser` allows the integer frame `sessionId` required by `Page.screencastFrameAck`), then compile the Variable Frame Rate (VFR) `frames.txt` into H.264 MP4 / GIF via [scripts/compose-video.sh](../scripts/compose-video.sh). Fall back to `page.screenshot()` burst capture only if `Page.startScreencast` is unavailable.
 
 ## Prerequisite Check
 
@@ -12,57 +12,72 @@ Verify `ffmpeg` is installed (`command -v ffmpeg`). If missing, fall back to key
 
 ## 1. Capture Frame Sequence (Choose One)
 
-### Option A: Parallel Burst Capture (Recommended — Preserves Real Timing)
+### Option A: Chrome DevTools Protocol `Page.startScreencast` (Recommended — Smooth Real-Time Timing)
 
-Start a background screenshot loop before running interactions so your interaction code stays clean, then generate `frames.txt` from actual inter-frame timestamps (~5–8 fps, capturing navigation and drawer/modal transitions):
+`startScreencastRecorder()` runs a unified `page.events()` hub that acknowledges each `Page.screencastFrame`, writes JPEG frames asynchronously, and routes Console/Network/Exception telemetry into `telemetry.jsonl` without dropping events:
 
 ```js
-const fs = await import("node:fs/promises");
+const { enableTelemetry } = await import("<skill-dir>/scripts/telemetry.mjs");
+const { startScreencastRecorder } = await import("<skill-dir>/scripts/recorder.mjs");
+const { humanClick, humanScroll, humanPause } = await import("<skill-dir>/scripts/human-pace.mjs");
+
 const RUN_DIR = "/tmp/vqa-runs/<run-id>";
-const FRAMES_DIR = `${RUN_DIR}/frames`;
-const FRAMES_TXT = `${RUN_DIR}/frames.txt`;
-await fs.mkdir(FRAMES_DIR, { recursive: true });
+const TELEMETRY_PATH = `${RUN_DIR}/telemetry.jsonl`;
 
-let recording = true;
-const captured = [];
-let idx = 0;
+await enableTelemetry(page);
+const recorder = await startScreencastRecorder(page, {
+  runDir: RUN_DIR,
+  telemetryPath: TELEMETRY_PATH,
+  // Defaults: maxWidth 2560, maxHeight 1440, quality 92, everyNthFrame 1 (crisp UI text)
+});
 
-const recordLoop = (async () => {
-  while (recording) {
-    const file = `${FRAMES_DIR}/frame-${String(++idx).padStart(4, "0")}.png`;
-    const ts = Date.now();
-    try {
-      await page.screenshot({ path: file });
-      captured.push({ file, ts });
-    } catch {
-      // Skip transient capture errors during mid-navigation transitions
-    }
-    await new Promise((r) => setTimeout(r, 80));
-  }
-})();
+try {
+  await humanPause(1000); // natural opening beat
+  recorder.setStep("step-01-open-settings");
+  // Smooth cursor glide + hover pause + reader-friendly dwell after click
+  await humanClick(page, 'loc=role:button[name="Settings"]', {
+    label: "Open settings drawer",
+    afterMs: 1400,
+  });
+  await humanScroll(page, 1200, 400, 360, { label: "Scroll settings panel" });
+  await humanPause(1000); // natural closing beat
+} finally {
+  // Stops screencast, drains remaining frames + in-page telemetry, and writes frames.txt
+  const result = await recorder.stop();
+  console.log(result);
+}
+```
+
+**Notes & Boundaries**:
+- **Do not call `flushTelemetry()` while recording**: `startScreencastRecorder()` already owns `page.events()` and writes matching telemetry records to `telemetryPath` (plus drains in-page fallback logs on `stop()`).
+- **Single-tab viewport only**: Captures the active page viewport without audio, browser chrome, or native OS dialogs/dropdowns.
+- **Static pauses are preserved**: Chromium stops emitting frames while idle; `recorder.stop()` computes exact frame durations from compositor `metadata.timestamp` so pauses render at real speed.
+
+---
+
+### Option B: `page.screenshot()` Burst Capture (Fallback)
+
+Use if `Page.startScreencast` is blocked or unavailable (~5–15 fps; does not touch `page.events()`, so `flushTelemetry()` can be called normally):
+
+```js
+const { startScreenshotBurstRecorder } = await import("<skill-dir>/scripts/recorder.mjs");
+
+const recorder = await startScreenshotBurstRecorder(page, {
+  runDir: "/tmp/vqa-runs/<run-id>",
+  intervalMs: 80,
+});
 
 try {
   // Run native ego-browser interaction steps here...
 } finally {
-  recording = false;
-  await recordLoop;
+  const result = await recorder.stop();
+  console.log(result);
 }
-
-// Build ffmpeg concat list from real inter-frame intervals
-const lines = [];
-for (let i = 0; i < captured.length; i++) {
-  const cur = captured[i];
-  const next = captured[i + 1];
-  const dur = next ? Math.max(0.08, Math.min(0.8, (next.ts - cur.ts) / 1000)) : 1.0;
-  lines.push(`file '${cur.file}'`, `duration ${dur.toFixed(3)}`);
-}
-if (captured.length > 0) {
-  lines.push(`file '${captured[captured.length - 1].file}'`);
-}
-await fs.writeFile(FRAMES_TXT, lines.join("\n") + "\n");
 ```
 
-### Option B: Keyframe Timeline (Minimal Footprint)
+---
+
+### Option C: Keyframe Timeline (Minimal Footprint)
 
 Capture `page.screenshot()` at key milestones and write `/tmp/vqa-runs/<run-id>/frames.txt` manually (repeat the final `file` line to satisfy the `ffmpeg` concat demuxer):
 
@@ -78,13 +93,13 @@ file '/tmp/vqa-runs/<run-id>/frames/step-02-submit.png'
 
 ## 2. Compose MP4 / GIF
 
-Run the bundled [compose-video.sh](../scripts/compose-video.sh) helper:
+Run the bundled [compose-video.sh](../scripts/compose-video.sh) helper (resamples VFR frames to 30 fps high-detail H.264 `-crf 16` `yuv420p` with `+faststart` and locks canvas dimensions to the first frame with `lanczos` + `setsar=1` so mid-recording viewport resizes do not break encoding):
 
 ```bash
-# MP4 only (H.264 / yuv420p / faststart)
+# MP4 only (H.264 -crf 16 / yuv420p / faststart)
 ./scripts/compose-video.sh /tmp/vqa-runs/<run-id>/frames.txt /tmp/vqa-runs/<run-id>/walkthrough.mp4
 
-# MP4 + lightweight GIF for GitHub PR comments (10fps, max width 1080px)
+# MP4 + crisp GIF for GitHub PR comments (15fps, max width 1440px, diff palette)
 ./scripts/compose-video.sh /tmp/vqa-runs/<run-id>/frames.txt /tmp/vqa-runs/<run-id>/walkthrough.mp4 \
   --gif /tmp/vqa-runs/<run-id>/walkthrough.gif
 ```
@@ -94,12 +109,12 @@ Run the bundled [compose-video.sh](../scripts/compose-video.sh) helper:
 
 ```bash
 ffmpeg -y -f concat -safe 0 -i /tmp/vqa-runs/<run-id>/frames.txt \
-  -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p" \
-  -c:v libx264 -r 30 -movflags +faststart \
+  -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,setsar=1,format=yuv420p" \
+  -c:v libx264 -crf 16 -preset medium -r 30 -movflags +faststart \
   /tmp/vqa-runs/<run-id>/walkthrough.mp4
 
 ffmpeg -y -i /tmp/vqa-runs/<run-id>/walkthrough.mp4 \
-  -vf "fps=10,scale=1080:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" \
+  -vf "fps=15,scale='min(1440,iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=sierra2_4a" \
   /tmp/vqa-runs/<run-id>/walkthrough.gif
 ```
 
