@@ -95,6 +95,7 @@ visual-qa/
 
 ## Safety & Boundaries
 
+- **Real-App Verification First**: Always verifies changes inside the real running application (booting the full stack when feasible, or asking the user for a test/staging backend URL for frontend-only PRs) rather than fabricating throwaway single-component test pages.
 - **Pre-flight Safety Gate**: Automatically pauses before installing dependencies or booting dev servers on external PRs that modify lockfiles, build configs, CI workflows, or scripts.
 - **Zero Workspace Pollution**: External PRs and comparisons run in `/tmp/vqa-worktrees/`; all run artifacts live under `/tmp/vqa-runs/`.
 - **No Credential Guessing or Bypass**: Never attempts to bypass logins, 2FA, or CAPTCHAs; hands control to the user via `task.handOff()`.

@@ -31,11 +31,12 @@ Check dependencies for the active mode before starting. **Stop and inform the us
 
 ## Core Principles (Non-Negotiable)
 
-1. **Strictly follow the `ego-browser` API contract**: `ego-browser` **is not Playwright**. Never assume `locator()`, `getByRole()`, `context()`, `expect()`, or `route()` exist; never import Playwright or launch another browser. Use only the `TaskSpace` / `Page` / `mouse` / `keyboard` / `evaluate()` / `cdp()` / `events()` APIs defined by `ego-browser skill`. When unsure, run `ego-browser skill` or `ego-browser nodejs -e 'help("<api>")'`.
-2. **Never guess credentials or bypass security**: Reuse the user's already signed-in browser session and workspace data. When hitting a login page, 2FA, CAPTCHA, or manual precondition, immediately call `await task.handOff()`, ask the user to act, and resume via `takeOverTaskSpace(NAME)` after confirmation. Never attempt to bypass authentication, anti-bot checks, or CAPTCHAs.
-3. **Never disturb the main workspace or close user tabs**: Use isolated `git worktree` checkouts (`/tmp/vqa-worktrees/...`) for external PRs and Before/After comparisons — never run `git stash` or force-checkout in the user's working tree. In `ego-browser`, never close tabs marked `(user)`.
-4. **Inspect rendered screenshots, not just DOM**: You must visually review every keyframe screenshot with an image-reading tool (e.g., `read_file`). Never declare visual QA passed solely from DOM text presence.
-5. **Absolute paths & no inherited env vars**: `ego-browser nodejs` does not run in the shell's working directory and does not inherit environment variables. Hardcode literal absolute paths for all files, and load Node built-ins via dynamic imports (`await import("node:fs/promises")`). If a sandbox rejects heredocs, use `ego-browser nodejs -e '...'` or write `/tmp/vqa-runs/<run-id>/script.mjs` and pipe via `<`.
+1. **Verify in the real running app — never fabricate standalone component test pages**: Always run the full application and test changes inside real app routes, layouts, providers, and user flows. When a PR only modifies internal components, trace imports back to the real page(s) that render them. **Never** create throwaway demo routes, ad-hoc HTML harnesses, or mocked single-component pages to bypass starting the app or connecting a backend — unless the user explicitly asks for isolated component/Storybook preview.
+2. **Strictly follow the `ego-browser` API contract**: `ego-browser` **is not Playwright**. Never assume `locator()`, `getByRole()`, `context()`, `expect()`, or `route()` exist; never import Playwright or launch another browser. Use only the `TaskSpace` / `Page` / `mouse` / `keyboard` / `evaluate()` / `cdp()` / `events()` APIs defined by `ego-browser skill`. When unsure, run `ego-browser skill` or `ego-browser nodejs -e 'help("<api>")'`.
+3. **Never guess credentials or bypass security**: Reuse the user's already signed-in browser session and workspace data. When hitting a login page, 2FA, CAPTCHA, or manual precondition, immediately call `await task.handOff()`, ask the user to act, and resume via `takeOverTaskSpace(NAME)` after confirmation. Never attempt to bypass authentication, anti-bot checks, or CAPTCHAs.
+4. **Never disturb the main workspace or close user tabs**: Use isolated `git worktree` checkouts (`/tmp/vqa-worktrees/...`) for external PRs and Before/After comparisons — never run `git stash` or force-checkout in the user's working tree. In `ego-browser`, never close tabs marked `(user)`.
+5. **Inspect rendered screenshots, not just DOM**: You must visually review every keyframe screenshot with an image-reading tool (e.g., `read_file`). Never declare visual QA passed solely from DOM text presence.
+6. **Absolute paths & no inherited env vars**: `ego-browser nodejs` does not run in the shell's working directory and does not inherit environment variables. Hardcode literal absolute paths for all files, and load Node built-ins via dynamic imports (`await import("node:fs/promises")`). If a sandbox rejects heredocs, use `ego-browser nodejs -e '...'` or write `/tmp/vqa-runs/<run-id>/script.mjs` and pipe via `<`.
 
 ---
 
@@ -81,13 +82,13 @@ Create an isolated run directory per session (always pass literal absolute paths
 ```
 
 - **Live URL already running (Mode A fast path)**: Open it directly in `ego-browser` and verify reachability — no need to start a server.
-- **Need auto-detection startup or isolated `git worktree` (Mode B / C)**: Read [references/env-and-worktree.md](./references/env-and-worktree.md), follow the generic frontend probing order, and record PID, port, and worktree path for cleanup.
+- **Full-app startup & backend resolution (Mode A / B / C)**: Read [references/env-and-worktree.md](./references/env-and-worktree.md). First check whether the project can boot a full working app locally (frontend + backend). For **frontend-only changes** where no local backend or existing dev/staging proxy config is available, **stop and ask the user for a test/staging backend URL** so the full frontend app can proxy to it — never fabricate a throwaway single-component page to bypass backend setup. Record PID, port, and worktree path for cleanup.
 
 ---
 
 ## Phase 2: Structured Verification Checklist
 
-From the diff, PR description, and linked issues/specs (e.g., `openspec/`, PRDs, component docs), derive affected routes, entry points, and states into a concise 3–10 step plan saved to `/tmp/vqa-runs/<run-id>/checklist.md`. Each step specifies:
+From the diff, PR description, and linked issues/specs (e.g., `openspec/`, PRDs, component docs), derive affected routes, entry points, and states into a concise 3–10 step plan saved to `/tmp/vqa-runs/<run-id>/checklist.md`. If a PR only edits leaf/shared components, trace imports upward to find the real application route(s) and user interactions that mount them. Each step specifies:
 
 1. **Step ID & name** (e.g., `step-01-open-settings-modal`)
 2. **Entry route / preconditions** (do not corrupt real user data; prefix any newly created test records with `[VQA]` and note them for cleanup)
