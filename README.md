@@ -10,11 +10,20 @@ It bridges the gap between static diff reviews and heavy E2E test suites by comb
   - **Mode A — Local / URL Self-Check**: Fast verification against a running dev server or any live URL.
   - **Mode B — GitHub PR Verification**: Fetches PR diffs via `gh`, runs a **Pre-flight Safety Gate** on high-risk config/dependency files, and boots the PR in an isolated `git worktree` without touching your working tree.
   - **Mode C — Before / After Comparison**: Replays identical steps across dual tabs (`base` vs. `head`) and stitches side-by-side comparison PNGs.
-- **Inspect Pixels, Not Just DOM**: Every keyframe screenshot is visually reviewed alongside step-aligned `Console` / `Exception` / `4xx–5xx Network` telemetry (`telemetry.jsonl`).
+- **Inspect Rendered Screenshots, Not Just DOM**: Every keyframe screenshot is visually reviewed alongside step-aligned `Console` / `Exception` / `4xx–5xx Network` telemetry (`telemetry.jsonl`).
 - **Fuzzing Lite**: Quick regression checks for Dark/Light contrast, i18n overflow & exposed raw keys, and narrow viewports (`1024px` / `390px`) — always restoring original theme, locale, and viewport afterward.
-- **On-Demand Video & GIF**: Optional Chrome DevTools Protocol `Page.startScreencast` capture (with `page.screenshot()` burst / keyframe fallbacks) compiled into H.264 MP4 and GIF via `ffmpeg`.
+- **On-Demand HD Video & GIF**: Optional Chrome DevTools Protocol `Page.startScreencast` capture (up to 2.5K with human-paced cursor/scroll helpers, plus `page.screenshot()` fallbacks) compiled into high-detail H.264 MP4 (`-crf 16`) and GIF via `ffmpeg`.
 - **Warm Handoff**: Reuses existing authenticated sessions, pauses for human takeover on login/2FA/CAPTCHA, and leaves the final verification tab open for zero-friction manual inspection.
 - **Progressive Disclosure**: Slim core [`SKILL.md`](./SKILL.md) with on-demand [`references/`](./references) and deterministic [`scripts/`](./scripts).
+
+## Positioning & Non-Goals
+
+**What it is**: An AI-assisted **interactive walkthrough & visual smoke QA** skill for real signed-in web apps — ideal for verifying primary user journeys, catching runtime Console/Network regressions, spotting obvious layout/clipping/Dark Mode/responsive defects via multimodal screenshot review, and exporting shareable HD walkthrough recordings with Warm Handoff.
+
+**What it is not**:
+- **Not a pixel-by-pixel diff engine**: Mode C compares side-by-side screenshots visually rather than computing deterministic pixel-diff heatmaps or SSIM thresholds, so it does not guarantee catching subtle 1–2px shifts, hairline border/shadow regressions, or minor color-token drift (use Chromatic, Percy, or Playwright `toHaveScreenshot` for strict pixel-diff gating).
+- **Not a Figma design-spec auditor**: It does not automatically compare rendered pages against Figma frames or assert exact spacing, typography, or color tokens.
+- **Not a replacement for CI test suites**: It complements — rather than replaces — deterministic unit, integration, and Playwright E2E test suites.
 
 ## Prerequisites
 
