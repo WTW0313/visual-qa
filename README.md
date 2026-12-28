@@ -14,7 +14,7 @@ It bridges the gap between static diff reviews and heavy E2E test suites by comb
 - **Fuzzing Lite**: Picks theme, translation, and viewport checks based on the request and likely regressions, then restores the original settings.
 - **On-Demand HD Video & GIF**: Optional Chrome DevTools Protocol `Page.startScreencast` capture (up to 2.5K with human-paced cursor/scroll helpers, plus `page.screenshot()` fallbacks) compiled into high-detail H.264 MP4 (`-crf 16`) and GIF via `ffmpeg`.
 - **Warm Handoff**: Reuses existing authenticated sessions, pauses for human takeover on login/2FA/CAPTCHA, and leaves the final verification tab open for zero-friction manual inspection.
-- **Progressive Disclosure**: Slim core [`SKILL.md`](./SKILL.md) with on-demand [`references/`](./references) and deterministic [`scripts/`](./scripts).
+- **Progressive Disclosure**: Slim core [`SKILL.md`](./skills/visual-qa/SKILL.md) with on-demand [`references/`](./skills/visual-qa/references) and deterministic [`scripts/`](./skills/visual-qa/scripts).
 
 ## Positioning & Non-Goals
 
@@ -49,17 +49,18 @@ command -v ego-browser git gh ffmpeg ffprobe
 npx skills add WTW0313/visual-qa
 ```
 
+Add `--global` for a user-wide installation. If a previous install contains only `SKILL.md`, rerun the command in the same scope to install the missing files and update the skill path in the lockfile.
+
 ### Manual Installation
 
-Clone this repository into your workspace or global skills directory:
+From a checkout of this repository, copy the entire [`skills/visual-qa/`](./skills/visual-qa) directory into your agent's skills folder. For a workspace installation, run these commands from the target project's root.
 
 ```bash
-# Workspace-scoped
-git clone https://github.com/WTW0313/visual-qa.git .agents/skills/visual-qa
-
-# Or global (Antigravity / Gemini)
-git clone https://github.com/WTW0313/visual-qa.git ~/.gemini/config/skills/visual-qa
+mkdir -p .agents/skills
+cp -R /path/to/visual-qa/skills/visual-qa .agents/skills/
 ```
+
+For a global Antigravity or Gemini installation, use `~/.gemini/config/skills/` as the destination instead.
 
 ## Example Prompts
 
@@ -74,8 +75,10 @@ git clone https://github.com/WTW0313/visual-qa.git ~/.gemini/config/skills/visua
 
 ## Repository Structure
 
+The skill lives in its own directory so older Skills CLI versions install its references and scripts together. Run the helper commands shown in the guides from this directory.
+
 ```text
-visual-qa/
+skills/visual-qa/
 ├── SKILL.md                             # Core workflow, routing, safety gate & handoff rules
 ├── references/
 │   ├── env-and-worktree.md              # Generic frontend/monorepo startup & git worktree isolation
