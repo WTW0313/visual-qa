@@ -1,4 +1,4 @@
-# Before / After Dual-Instance Comparison Guide (Mode C / Phase 5)
+# Before / After Comparison
 
 Verify visual and behavioral changes side-by-side without relying on visual memory.
 
@@ -13,7 +13,7 @@ Verify visual and behavioral changes side-by-side without relying on visual memo
 
 ## 2. Synchronized Dual-Tab Replay in One `TaskSpace`
 
-1. Within a single `TaskSpace`, open `BASE_URL` in `p1` and call `await task.newPage()` to open `HEAD_URL` in `p2` (keep total open tabs ≤ 5).
+1. Open the two URLs in separate tabs of one `TaskSpace`. The examples use `p1` for base and `p2` for head.
 2. Lock identical viewport size, theme, and locale on both tabs.
 3. Replay the exact same interaction steps on `p1` and `p2`, saving paired screenshots:
    - `/tmp/vqa-runs/<run-id>/compare/step-NN-base.png`
@@ -52,4 +52,4 @@ ffmpeg -y -i /tmp/vqa-runs/<run-id>/compare/step-01-base.png \
 - Inspect every `side-by-side.png` (or individual `base` / `head` frames if `ffmpeg` is unavailable) with an image-reading tool to confirm:
   1. Intended visual/functional changes took effect accurately.
   2. Unrelated regions show no unintended shift, wrapping, color change, or regression.
-- Keep both tabs open for Warm Handoff: `await task.finish({ keep: ["p1", "p2"] });`.
+- Unless cleanup was requested, keep both result tabs open for Warm Handoff using their actual IDs, e.g. `await task.finish({ keep: ["p1", "p2"] });`.

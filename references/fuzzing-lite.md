@@ -1,15 +1,14 @@
-# Fuzzing Lite Smoke Checklist (Phase 4)
+# Fuzzing Lite
 
-After verifying the main flow, run these 3 fast regression sweeps whenever changes touch UI styles, components, layout, or copy.
+Choose checks that address the request or a plausible regression. A change to color tokens warrants a theme check. A translated button label may need testing in a narrow layout.
 
-> **Hard rule**: Save all screenshots under `/tmp/vqa-runs/<run-id>/fuzz/`, and **always restore** the user's original theme, locale, and viewport before Warm Handoff. Using the wrappers in [scripts/fuzz-audit.mjs](../scripts/fuzz-audit.mjs) guarantees automatic restoration via `finally`.
+Note the original settings before changing them. The [helpers](../scripts/fuzz-audit.mjs) reset browser emulation automatically, but you still need to restore any in-app settings you changed.
 
 ---
 
-## 1. Dark / Light Mode Contrast & Theme Check
+## Theme and contrast
 
-1. Prefer toggling the application's built-in theme switch (e.g., user menu / settings) and switching back afterward.
-2. If the app follows system preference, use `withColorScheme()` from [scripts/fuzz-audit.mjs](../scripts/fuzz-audit.mjs) (automatically clears `Emulation.setEmulatedMedia` when done):
+1. Use the app's theme switch or `withColorScheme()` if it follows the system preference.
    ```js
    const { withColorScheme } = await import("<skill-dir>/scripts/fuzz-audit.mjs");
 
@@ -20,30 +19,26 @@ After verifying the main flow, run these 3 fast regression sweeps whenever chang
      await page.screenshot({ path: "/tmp/vqa-runs/<run-id>/fuzz/theme-light.png" });
    });
    ```
-3. Inspect both screenshots visually for:
-   - White-on-white / black-on-black / low-contrast unreadable text
-   - Borders, dividers, shadows, icons, or focus rings disappearing or glaring in Dark Mode
-   - Hardcoded light background surfaces (modals, cards, code blocks missing theme tokens)
+2. Check text contrast, focus rings, icons, and surfaces that fail to follow the theme.
 
 ---
 
-## 2. i18n Overflow & Missing-Key Check
+## Translation overflow and missing keys
 
-1. If the app supports multiple locales, switch between a short and long locale pair (e.g., `zh-Hans` ↔ `en-US`), capture `fuzz/locale-zh.png` and `fuzz/locale-en.png`, and run `auditI18nAndOverflow(page)` from [scripts/fuzz-audit.mjs](../scripts/fuzz-audit.mjs):
+1. Inspect the affected translation in context. Try a longer language (such as English or German vs. Chinese) if text length could break the layout. The DOM audit can flag possible issues.
    ```js
    const { auditI18nAndOverflow } = await import("<skill-dir>/scripts/fuzz-audit.mjs");
 
    const audit = await auditI18nAndOverflow(page);
    console.log(JSON.stringify(audit, null, 2));
    ```
-   It reports `horizontalOverflow`, `clippedButtons` (overflowing controls without `text-overflow: ellipsis`), and `suspectI18nKeys` (untranslated raw dotted keys).
-2. **Restore the original locale** after auditing.
+2. Verify any flagged `horizontalOverflow`, `clippedButtons`, and `suspectI18nKeys` issues on the rendered page.
 
 ---
 
-## 3. Narrow / Responsive Viewport Check
+## Responsive layout
 
-1. Emulate narrow desktop width (`1024×768`; add `390×844` with `mobile: true` for mobile-facing views) using `withViewport()` (automatically calls `Emulation.clearDeviceMetricsOverride` in `finally`):
+1. Pick a width near the affected breakpoint. Examples include `1024×768` for a narrow desktop or `390×844` with `mobile: true` for a phone.
    ```js
    const { withViewport, auditI18nAndOverflow } = await import("<skill-dir>/scripts/fuzz-audit.mjs");
 

@@ -1,4 +1,4 @@
-# On-Demand Video Recording & Composition Guide (Phase 3.4)
+# On-Demand Video Recording & Composition Guide
 
 Run only when the user explicitly asks for a **screen recording, video, GIF, or async Design QA walkthrough**.
 

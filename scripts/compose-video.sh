@@ -61,7 +61,7 @@ mkdir -p "$(dirname "$OUT_MP4")"
 # so mid-recording viewport changes (e.g. responsive checks) never break ffmpeg concat.
 VF_MP4="scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,setsar=1,format=yuv420p"
 if command -v ffprobe >/dev/null 2>&1; then
-  FIRST_FRAME="$(sed -n "s/^file '\(.*\)'$/\1/p" "$FRAMES_LIST" | head -n 1)"
+  FIRST_FRAME="$(sed -n "/^file '.*'$/ { s/^file '\(.*\)'$/\1/p; q; }" "$FRAMES_LIST")"
   if [[ -n "$FIRST_FRAME" && -f "$FIRST_FRAME" ]]; then
     DIMS="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$FIRST_FRAME" || true)"
     if [[ "$DIMS" =~ ^([0-9]+)x([0-9]+)$ ]]; then

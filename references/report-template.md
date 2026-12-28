@@ -1,19 +1,21 @@
-# Delivery Report Template (Phase 6.3)
+# Detailed QA Report
 
-Deliver a concise, traceable verification summary with clickable `file://` Markdown links to all local screenshots, videos, and telemetry logs.
+Adapt the example to the scope. Omit unused sections and link only evidence that exists. If a check was blocked, describe the gap instead of marking it passed.
+
+For findings, use P0 for a crash or blocked core flow, P1 for a broken layout or major usability issue, and P2 for minor polish. Explain the impact of runtime errors and distinguish pre-existing issues from new regressions.
 
 ```markdown
-## Visual & Interactive QA Report — <PR / Branch / Target>
+## Visual QA Report — <PR / Branch / Target>
 
-- **Verdict**: `PASS` / `PASS WITH WARNINGS` / `FAIL`
-- **Mode**: Mode A (Local / URL Self-Check) / Mode B (Isolated PR Review) / Mode C (Before/After Comparison)
-- **Target URL**: <URL> (for Mode C, list both Base URL and Head URL)
-- **Warm Handoff**: Kept `ego-browser` tab `p1` (or `p1` / `p2` for Mode C) open on `<final page/state>` for immediate takeover
+- **Verdict**: `PASS` / `PASS WITH WARNINGS` / `FAIL` / `BLOCKED`
+- **Scope**: Local change / Live URL / GitHub PR / Before-after comparison
+- **Target URL**: <URL> (for before/after comparisons, list both Base URL and Head URL)
+- **Warm Handoff**: Kept `ego-browser` tab `p1` (or both comparison tabs) open on `<final page/state>` for immediate takeover
 
-### 1. Triage & Pre-flight Safety Gate
-- **Verified scope**: <affected pages / components>
-- **Skipped (triaged out)**: <backend-only / non-automatable items and rationale, or None>
-- **Pre-flight safety check**: Passed / Approved by user / N/A
+### 1. Scope & Safety Check
+- **Verified**: <affected pages / flows>
+- **Skipped / out of scope**: <backend-only / non-verifiable items and why, or None>
+- **External PR safety check**: Passed / Approved by user / N/A
 
 ### 2. Step Timeline & Runtime Telemetry
 | Step | Action | Visual Verdict | Console / Network Issues | Evidence |
@@ -24,7 +26,7 @@ Deliver a concise, traceable verification summary with clickable `file://` Markd
 - **Video recording** (if generated): [walkthrough.mp4](file:///tmp/vqa-runs/.../walkthrough.mp4)
 - **Full runtime log**: [telemetry.jsonl](file:///tmp/vqa-runs/.../telemetry.jsonl)
 
-### 3. Fuzzing Lite Checks (if executed)
+### 3. Theme, Translation & Responsive Checks (if run)
 - **Dark / Light Mode**: PASS / Issues found (with screenshot links)
 - **i18n (e.g., zh / en)**: PASS / Clipped items / Suspect raw keys
 - **Narrow Viewport (`1024px` / `390px`)**: PASS / Horizontal overflow or layout issues

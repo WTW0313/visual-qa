@@ -1,6 +1,6 @@
-# White-Box Runtime Telemetry Guide (Phase 3.2)
+# Runtime Telemetry
 
-In every interactive `ego-browser nodejs` round, enable dual-layer telemetry before acting (Chrome DevTools Protocol events + in-page fallback hooks), and flush events into `/tmp/vqa-runs/<run-id>/telemetry.jsonl` after each key step.
+In each interactive `ego-browser nodejs` round, enable telemetry before acting. Flush events after each key step unless the screencast recorder owns the event buffer.
 
 Implementation lives in [scripts/telemetry.mjs](../scripts/telemetry.mjs).
 
